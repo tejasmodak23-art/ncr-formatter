@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NCR Reply Report Generator — QHSE Department, Mabani Steel LLC</title>
+    <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #eff6ff;
+            --border: #cbd5e1;
+            --bg: #f8fafc;
+            --text: #1e293b;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+
+        /* Login Screen Styles */
+        .login-overlay {
+            position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+        }
+        .login-card {
+            background: #ffffff; width: 100%; max-width: 410px; padding: 34px 30px; border-radius: 12px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35); text-align: center;
+        }
+        .login-badge {
+            display: inline-block; background: var(--primary-light); color: var(--primary);
+            font-weight: 700; font-size: 12px; padding: 4px 12px; border-radius: 20px; margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        .login-card h2 {
+            background: none; border: none; padding: 0; margin: 4px 0 6px; font-size: 22px; color: #0f172a;
+        }
+        .login-card p { font-size: 13px; color: #64748b; margin: 0 0 22px; }
+        .login-card .form-group { text-align: left; margin-bottom: 15px; }
+        .pass-wrapper { position: relative; display: flex; align-items: center; }
+        .pass-wrapper input { padding-right: 60px; }
+        .toggle-pass {
+            position: absolute; right: 10px; background: none; border: none; color: var(--primary);
+            font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .btn-login {
+            width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px;
+            font-size: 15px; font-weight: 700; border-radius: 8px; cursor: pointer; margin-top: 6px;
+        }
+        .btn-login:hover { background: #172554; }
+        .login-error {
+            color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 10px;
+            border-radius: 6px; font-size: 13px; font-weight: 600; margin-top: 12px; display: none;
+        }
+
+        /* Main App Container */
+        .container {
+            max-width: 1120px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08); display: none;
+        }
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 15px; gap: 10px;
+        }
+        h1 { color: var(--primary); margin: 0; font-size: 23px; }
+        .btn-logout {
+            background: #e2e8f0; color: #1e293b; border: none; padding: 8px 14px; border-radius: 6px;
+            font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+        }
+        .btn-logout:hover { background: #cbd5e1; }
+
+        h2 { color: var(--primary); font-size: 18px; margin-top: 25px; margin-bottom: 12px; background: var(--primary-light); padding: 8px 12px; border-left: 4px solid var(--primary); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 12px; position: relative; }
+        label { font-weight: 600; font-size: 13px; margin-bottom: 5px; color: #334155; display: flex; justify-content: space-between; align-items: center; }
+        .req-star { color: #dc2626; font-weight: 700; }
+        input[type="text"], input[type="password"], input[type="date"], textarea, select {
+            padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; width: 100%;
+        }
+        input[readonly] {
+            background: #f1f5f9; color: #1e3a8a; font-weight: 700; cursor: not-allowed;
+        }
+        textarea { resize: vertical; min-height: 85px; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.15); }
+
+        /* Saved History Bar & Custom Dropdown */
+        .history-bar {
+            background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 16px;
+            margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+            justify-content: space-between;
+        }
+        .history-bar-left {
+            display: flex; align-items: center; gap: 10px; flex: 1; min-width: 280px; position: relative;
+        }
+        .history-label {
+            font-weight: 700; font-size: 13px; color: var(--primary); white-space: nowrap;
+        }
+        .history-dropdown-wrap {
+            position: relative; flex: 1; max-width: 480px;
+        }
+        .history-trigger {
+            width: 100%; background: #fff; border: 1px solid #94a3b8; border-radius: 6px;
+            padding: 9px 12px; font-size: 13px; font-weight: 600; color: #1e293b;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+            text-align: left;
+        }
+        .history-trigger:hover { border-color: var(--primary); }
+        .history-menu {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff;
+            border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+            max-height: 290px; overflow-y: auto; z-index: 500; display: none;
+        }
+        .history-menu.open { display: block; }
+        .history-empty {
+            padding: 14px; text-align: center; font-size: 13px; color: #64748b;
+        }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center; padding: 9px 12px;
+            border-bottom: 1px solid #f1f5f9; gap: 8px; transition: background 0.12s;
+        }
+        .history-item:last-child { border-bottom: none; }
+        .history-item:hover { background: #eff6ff; }
+        .history-item-info {
+            flex: 1; cursor: pointer; overflow: hidden;
+        }
+        .history-item-title {
+            font-weight: 700; font-size: 13px; color: #0f172a; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis;
+        }
+        .history-item-sub {
+            font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .btn-del-item {
+            background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 5px;
+            padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        .btn-del-item:hover { background: #dc2626; color: #fff; }
+        .history-menu-footer {
+            padding: 8px 12px; background: #f8fafc; border-top: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .btn-clear-history {
+            background: #dc2626; color: #fff; border: none; border-radius: 5px; padding: 5px 10px;
+            font-size: 11px; font-weight: 700; cursor: pointer;
+        }
+        .btn-clear-history:hover { background: #b91c1c; }
+
+        .history-bar-right { display: flex; gap: 8px; align-items: center; }
+        .btn-save-preset {
+            background: #0f766e; color: #fff; border: none; border-radius: 6px; padding: 9px 14px;
+            font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+        }
+        .btn-save-preset:hover { background: #115e59; }
+
+        /* Field-level autocomplete dropdown */
+        .field-hist-btn {
+            background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; border-radius: 4px;
+            padding: 2px 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+        }
+        .field-hist-btn:hover { background: var(--primary); color: #fff; }
+        .field-dropdown {
+            position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #94a3b8;
+            border-radius: 6px; box-shadow: 0 8px 20px rgba(0,0,0,0.14); max-height: 190px;
+            overflow-y: auto; z-index: 450; display: none; margin-top: 2px;
+        }
+        .field-dropdown.open { display: block; }
+        .field-dd-row {
+            display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+            border-bottom: 1px solid #f1f5f9; font-size: 13px; gap: 8px;
+        }
+        .field-dd-row:hover { background: #eff6ff; }
+        .field-dd-text {
+            flex: 1; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1e293b;
+        }
+        .field-dd-del {
+            background: none; border: none; color: #dc2626; font-weight: bold; cursor: pointer; font-size: 13px; padding: 0 4px;
+        }
+        .field-dd-del:hover { background: #fee2e2; border-radius: 4px; }
+
+        .logo-preview-box {
+            border: 2px dashed var(--border); padding: 10px; border-radius: 6px; text-align: center; background: #f9fafb;
+        }
+        .logo-preview-box img { max-height: 60px; max-width: 200px; margin-top: 8px; display: none; cursor: pointer; }
+
+        .sign-box {
+            border: 1px solid var(--border); padding: 14px; border-radius: 8px; background: #f8fafc;
+        }
+        .sign-box-title {
+            font-weight: 700; font-size: 14px; color: var(--primary); margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--primary); background: var(--primary-light); padding: 25px; text-align: center;
+            border-radius: 8px; cursor: pointer; transition: 0.2s; margin-bottom: 20px;
+        }
+        .upload-zone:hover { background: #dbeafe; }
+        .upload-zone p { margin: 5px 0; font-weight: 600; color: var(--primary); }
+        .upload-zone span { font-size: 12px; color: #64748b; }
+
+        .image-list { display: flex; flex-direction: column; gap: 15px; }
+        .image-card {
+            display: grid; grid-template-columns: 78px 235px 1fr 44px; gap: 14px; align-items: center;
+            border: 2px solid var(--border); padding: 12px; border-radius: 8px; background: #fff;
+            transition: box-shadow 0.15s, transform 0.12s, border-color 0.12s, background 0.12s;
+            cursor: grab; user-select: none;
+        }
+        .image-card:active { cursor: grabbing; }
+        .image-card:hover { box-shadow: 0 3px 10px rgba(30, 58, 138, 0.10); }
+        .image-card.dragging {
+            opacity: 0.45; border-style: dashed; border-color: var(--primary); background: #eff6ff;
+        }
+        .image-card.drag-over-top {
+            border-top: 4px solid #1e3a8a; background: #f0f7ff;
+        }
+        .image-card.drag-over-bottom {
+            border-bottom: 4px solid #1e3a8a; background: #f0f7ff;
+        }
+        .drag-handle {
+            font-size: 11px; font-weight: 700; color: #475569; background: #f1f5f9;
+            border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 6px;
+            cursor: grab; display: inline-flex; align-items: center; gap: 2px;
+        }
+        .drag-handle:hover { background: #e2e8f0; color: #0f172a; }
+        .image-card textarea, .image-card button, .image-card img { user-select: auto; }
+        .img-index-col {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        }
+        .img-index { font-weight: bold; font-size: 16px; color: var(--primary); text-align: center; line-height: 1.2; }
+        .order-btns { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+        .btn-order {
+            background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; border-radius: 5px;
+            width: 34px; height: 26px; cursor: pointer; font-weight: bold; font-size: 13px;
+            display: flex; align-items: center; justify-content: center; transition: 0.15s;
+        }
+        .btn-order:hover:not(:disabled) { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-order:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .thumb-col {
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+        }
+        .img-thumb {
+            width: 220px; height: 145px; object-fit: contain; border: 1px solid #e2e8f0;
+            border-radius: 4px; background: #f8fafc; cursor: zoom-in;
+        }
+        .img-tools {
+            display: flex; gap: 5px; width: 220px; justify-content: space-between;
+        }
+        .btn-tool {
+            flex: 1; background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 5px;
+            padding: 5px 4px; font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.15s;
+            display: flex; align-items: center; justify-content: center; gap: 3px;
+        }
+        .btn-tool:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-tool.preview-btn { background: #eff6ff; color: var(--primary); border-color: #bfdbfe; }
+        .btn-tool.preview-btn:hover { background: var(--primary); color: #fff; }
+
+        .btn-remove {
+            background: #ef4444; color: white; border: none; border-radius: 6px; width: 34px; height: 34px;
+            cursor: pointer; font-weight: bold; font-size: 16px;
+        }
+        .btn-remove:hover { background: #dc2626; }
+
+        .actions { margin-top: 30px; display: flex; gap: 15px; justify-content: flex-end; align-items: center; border-top: 1px solid var(--border); padding-top: 20px; }
+        .btn-generate {
+            background: var(--primary); color: white; border: none; padding: 14px 28px; font-size: 16px;
+            font-weight: bold; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+        }
+        .btn-generate:hover { background: #172554; }
+        .btn-clear { background: #64748b; color: white; border: none; padding: 14px 20px; font-size: 14px; border-radius: 8px; cursor: pointer; }
+        .badge { background: #dbeafe; color: var(--primary); padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .status-msg { font-size: 14px; font-weight: 600; color: #059669; }
+
+        /* Fullscreen Image Preview Lightbox Modal */
+        .preview-modal {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10000; padding: 20px;
+        }
+        .preview-header {
+            width: 100%; max-width: 960px; display: flex; justify-content: space-between; align-items: center;
+            color: #fff; margin-bottom: 12px; gap: 10px;
+        }
+        .preview-title { font-weight: 700; font-size: 16px; }
+        .preview-controls { display: flex; gap: 8px; align-items: center; }
+        .btn-modal {
+            background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+            padding: 7px 13px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .btn-modal:hover { background: rgba(255, 255, 255, 0.28); }
+        .btn-modal.close-modal { background: #ef4444; border-color: #ef4444; }
+        .btn-modal.close-modal:hover { background: #dc2626; }
+        .preview-body {
+            max-width: 960px; max-height: 76vh; display: flex; align-items: center; justify-content: center;
+            background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 10px; overflow: auto;
+        }
+        .preview-body img {
+            max-width: 920px; max-height: 72vh; object-fit: contain; display: block;
+        }
+        .preview-caption {
+            margin-top: 10px; color: #e2e8f0; font-size: 13px; max-width: 960px; text-align: center;
+            background: rgba(30, 41, 59, 0.85); padding: 8px 16px; border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- PASSWORD PROTECTION SCREEN -->
+<div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+        <div class="login-badge">MABANI STEEL LLC — QHSE</div>
+        <h2>NCR Report Formatter</h2>
+        <p>Authorized access only. Enter your credentials to continue.</p>
+        <form onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="loginUser">Username</label>
+                <input type="text" id="loginUser" placeholder="Enter Username" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label for="loginPass">Password</label>
+                <div class="pass-wrapper">
+                    <input type="password" id="loginPass" placeholder="Enter Password" autocomplete="current-password" required>
+                    <button type="button" class="toggle-pass" onclick="togglePassword()">Show</button>
+                </div>
+            </div>
+            <button type="submit" class="btn-login">Unlock Formatter</button>
+            <div class="login-error" id="loginError">Invalid Username or Password.</div>
+        </form>
+    </div>
+</div>
+
+<!-- FULLSCREEN IMAGE PREVIEW MODAL -->
+<div class="preview-modal" id="previewModal" onclick="if(event.target === this) closePreview()">
+    <div class="preview-header">
+        <div class="preview-title" id="previewTitle">Photo #1 Preview</div>
+        <div class="preview-controls">
+            <button type="button" class="btn-modal" onclick="prevPreview()">◀ Prev</button>
+            <button type="button" class="btn-modal" onclick="nextPreview()">Next ▶</button>
+            <button type="button" class="btn-modal" onclick="rotateFromModal(-90)">↺ Rotate Left</button>
+            <button type="button" class="btn-modal" onclick="rotateFromModal(90)">↻ Rotate Right</button>
+            <button type="button" class="btn-modal close-modal" onclick="closePreview()">✕ Close</button>
+        </div>
+    </div>
+    <div class="preview-body">
+        <img id="previewFullImg" alt="Full Preview">
+    </div>
+    <div class="preview-caption" id="previewCaption"></div>
+</div>
+
+<!-- MAIN FORMATTER APPLICATION -->
+<div class="container" id="appContainer">
+    <div class="top-bar">
+        <h1>NCR Reply Report Formatter — QHSE Department, Mabani Steel LLC</h1>
+        <button class="btn-logout" onclick="logout()">Lock / Logout</button>
+    </div>
+
+    <!-- SAVED HISTORY DROPDOWN BAR -->
+    <div class="history-bar">
+        <div class="history-bar-left">
+            <span class="history-label">📂 Saved NCR History:</span>
+            <div class="history-dropdown-wrap" id="historyDropdownWrap">
+                <button type="button" class="history-trigger" id="historyTrigger" onclick="toggleHistoryMenu()">
+                    <span id="historySelectedLabel">-- Select saved NCR record to auto-fill Page 1 & Last Page --</span>
+                    <span>▼</span>
+                </button>
+                <div class="history-menu" id="historyMenu"></div>
+            </div>
+        </div>
+        <div class="history-bar-right">
+            <button type="button" class="btn-save-preset" onclick="saveCurrentToHistory(true)">💾 Save Details Now</button>
+        </div>
+    </div>
+
+    <!-- Header & Logo -->
+    <h2>1. Header &amp; Company Logo</h2>
+    <div class="grid-2">
+        <div class="form-group">
+            <label>Company / Header Title (Fixed)</label>
+            <input type="text" id="companyName" value="QHSE DEPARTMENT - MABANI STEEL LLC" readonly>
+        </div>
+        <div class="form-group">
+            <label>Upload Company Logo (Auto-saved in browser history)</label>
+            <div class="logo-preview-box">
+                <input type="file" id="logoInput" accept="image/*">
+                <br><img id="logoPreview" alt="Logo Preview">
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 1 Details -->
+    <h2>2. Page 1 — NCR Details &amp; Client Observations</h2>
+    <div class="grid-2">
+        <div class="form-group">
+            <label>
+                <span>Project Name</span>
+                <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('projectName')">Saved ▼</button>
+            </label>
+            <input type="text" id="projectName" placeholder="Enter Project Name">
+            <div class="field-dropdown" id="dd_projectName"></div>
+        </div>
+        <div class="form-group">
+            <label>
+                <span>Project Number</span>
+                <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('projectNumber')">Saved ▼</button>
+            </label>
+            <input type="text" id="projectNumber" placeholder="Enter Project Number">
+            <div class="field-dropdown" id="dd_projectNumber"></div>
+        </div>
+    </div>
+    <div class="grid-2">
+        <div class="form-group">
+            <label>
+                <span>NCR Reference Number</span>
+                <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('ncrRef')">Saved ▼</button>
+            </label>
+            <input type="text" id="ncrRef" placeholder="e.g., NCR-2026-001">
+            <div class="field-dropdown" id="dd_ncrRef"></div>
+        </div>
+        <div class="form-group">
+            <label>Report / Reply Date</label>
+            <input type="date" id="reportDate">
+        </div>
+    </div>
+    <div class="form-group">
+        <label>
+            <span>NCR Observations from Client</span>
+            <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('clientObservation')">Saved ▼</button>
+        </label>
+        <textarea id="clientObservation" placeholder="Paste or type the client's NCR observation details here..."></textarea>
+        <div class="field-dropdown" id="dd_clientObservation"></div>
+    </div>
+
+    <!-- Evidence Images -->
+    <h2>3. Evidence Images &amp; Remarks <span class="badge" id="pageCountBadge">3 Large Photos per Page (Zero Compression)</span></h2>
+    <div class="upload-zone" onclick="document.getElementById('imageInput').click()">
+        <p>+ Click to Add Inspection / Measurement Photos (Multiple Allowed)</p>
+        <span>Hold & drag any photo card up/down (or use ▲ / ▼ arrows) to reorder • Use ↺ / ↻ to rotate • Click Preview to inspect full size • 3 rows per A4 page</span>
+        <input type="file" id="imageInput" accept="image/*" multiple style="display:none">
+    </div>
+
+    <div class="image-list" id="imageList"></div>
+
+    <!-- Last Page Root Cause, Corrective & Preventive Action -->
+    <h2>4. Last Page — Root Cause, Corrective &amp; Preventive Action (CAPA) &amp; Sign-Off</h2>
+    <div class="form-group">
+        <label>
+            <span>Root Cause Analysis</span>
+            <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('rootCause')">Saved ▼</button>
+        </label>
+        <textarea id="rootCause" placeholder="Enter root cause analysis (or leave blank to type directly in Word)..."></textarea>
+        <div class="field-dropdown" id="dd_rootCause"></div>
+    </div>
+    <div class="form-group">
+        <label>
+            <span>Corrective Action</span>
+            <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('correctiveAction')">Saved ▼</button>
+        </label>
+        <textarea id="correctiveAction" placeholder="Describe corrective actions (or leave blank to type directly in Word)..."></textarea>
+        <div class="field-dropdown" id="dd_correctiveAction"></div>
+    </div>
+    <div class="form-group">
+        <label>
+            <span>Preventive Action</span>
+            <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('preventiveAction')">Saved ▼</button>
+        </label>
+        <textarea id="preventiveAction" placeholder="Describe preventive measures (or leave blank to type directly in Word)..."></textarea>
+        <div class="field-dropdown" id="dd_preventiveAction"></div>
+    </div>
+
+    <div class="grid-3" style="margin-top: 15px;">
+        <div class="sign-box">
+            <div class="sign-box-title">Prepared By</div>
+            <div class="form-group">
+                <label>
+                    <span>Name</span>
+                    <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('preparedName')">Saved ▼</button>
+                </label>
+                <input type="text" id="preparedName" placeholder="e.g., Tejas Modak">
+                <div class="field-dropdown" id="dd_preparedName"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>
+                    <span>Designation</span>
+                    <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('preparedDesignation')">Saved ▼</button>
+                </label>
+                <input type="text" id="preparedDesignation" placeholder="e.g., QC Engineer" value="QC Engineer">
+                <div class="field-dropdown" id="dd_preparedDesignation"></div>
+            </div>
+        </div>
+
+        <div class="sign-box">
+            <div class="sign-box-title">Reviewed By</div>
+            <div class="form-group">
+                <label>
+                    <span>Name</span>
+                    <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('reviewedName')">Saved ▼</button>
+                </label>
+                <input type="text" id="reviewedName" placeholder="Enter Reviewer Name">
+                <div class="field-dropdown" id="dd_reviewedName"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>
+                    <span>Designation</span>
+                    <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('reviewedDesignation')">Saved ▼</button>
+                </label>
+                <input type="text" id="reviewedDesignation" placeholder="e.g., QA/QC Manager" value="QA/QC Manager">
+                <div class="field-dropdown" id="dd_reviewedDesignation"></div>
+            </div>
+        </div>
+
+        <div class="sign-box">
+            <div class="sign-box-title">Client / TPI Approval</div>
+            <div class="form-group">
+                <label>
+                    <span>Name</span>
+                    <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('approvedName')">Saved ▼</button>
+                </label>
+                <input type="text" id="approvedName" placeholder="Enter Client / TPI Name">
+                <div class="field-dropdown" id="dd_approvedName"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>
+                    <span>Designation</span>
+                    <button type="button" class="field-hist-btn" onclick="toggleFieldDropdown('approvedDesignation')">Saved ▼</button>
+                </label>
+                <input type="text" id="approvedDesignation" placeholder="e.g., Client / TPI Inspector">
+                <div class="field-dropdown" id="dd_approvedDesignation"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <span class="status-msg" id="statusMsg"></span>
+        <button class="btn-clear" onclick="clearAll()">Reset Form</button>
+        <button class="btn-generate" onclick="generateWordDoc()">Download High-Res Word Report (.DOCX)</button>
+    </div>
+</div>
+
+<script>
+    // ================= AUTHENTICATION =================
+    const AUTH_USER = "Tejas";
+    const AUTH_PASS = "Tejas@03032001";
+
+    function checkSession() {
+        if (sessionStorage.getItem("ncr_auth_ok") === "1") {
+            document.getElementById("loginOverlay").style.display = "none";
+            document.getElementById("appContainer").style.display = "block";
+        }
+    }
+    checkSession();
+
+    function handleLogin(e) {
+        e.preventDefault();
+        const u = document.getElementById("loginUser").value.trim();
+        const p = document.getElementById("loginPass").value;
+        const err = document.getElementById("loginError");
+
+        if (u === AUTH_USER && p === AUTH_PASS) {
+            sessionStorage.setItem("ncr_auth_ok", "1");
+            err.style.display = "none";
+            document.getElementById("loginOverlay").style.display = "none";
+            document.getElementById("appContainer").style.display = "block";
+        } else {
+            err.style.display = "block";
+            document.getElementById("loginPass").value = "";
+        }
+    }
+
+    function togglePassword() {
+        const input = document.getElementById("loginPass");
+        const btn = document.querySelector(".toggle-pass");
+        if (input.type === "password") {
+            input.type = "text";
+            btn.innerText = "Hide";
+        } else {
+            input.type = "password";
+            btn.innerText = "Show";
+        }
+    }
+
+    function logout() {
+        sessionStorage.removeItem("ncr_auth_ok");
+        document.getElementById("loginUser").value = "";
+        document.getElementById("loginPass").value = "";
+        document.getElementById("appContainer").style.display = "none";
+        document.getElementById("loginOverlay").style.display = "flex";
+    }
+
+    // ================= SAVED HISTORY (LOCALSTORAGE) =================
+    const STORAGE_KEY_RECORDS = "mabani_ncr_saved_records_v1";
+    const STORAGE_KEY_FIELDS  = "mabani_ncr_saved_fields_v1";
+    const STORAGE_KEY_LOGO    = "mabani_ncr_saved_logo_v1";
+
+    const TRACKED_FIELDS = [
+        "projectName", "projectNumber", "ncrRef", "reportDate", "clientObservation",
+        "rootCause", "correctiveAction", "preventiveAction",
+        "preparedName", "preparedDesignation",
+        "reviewedName", "reviewedDesignation",
+        "approvedName", "approvedDesignation"
+    ];
+
+    function getSavedRecords() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS) || "[]");
+        } catch { return []; }
+    }
+
+    function setSavedRecords(list) {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(list));
+    }
+
+    function getSavedFields() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY_FIELDS) || "{}");
+        } catch { return {}; }
+    }
+
+    function setSavedFields(obj) {
+        localStorage.setItem(STORAGE_KEY_FIELDS, JSON.stringify(obj));
+    }
+
+    function saveCurrentToHistory(showNotice = false) {
+        const record = {};
+        let hasAnyText = false;
+        TRACKED_FIELDS.forEach(id => {
+            const el = document.getElementById(id);
+            const val = el ? el.value.trim() : "";
+            record[id] = val;
+            if (id !== "reportDate" && id !== "preparedDesignation" && id !== "reviewedDesignation" && val) {
+                hasAnyText = true;
+            }
+        });
+
+        if (!hasAnyText) {
+            if (showNotice) alert("Please enter Project Name, NCR Ref, or CAPA details first before saving.");
+            return;
+        }
+
+        // Save individual field values to per-field history
+        const fieldHist = getSavedFields();
+        TRACKED_FIELDS.forEach(id => {
+            if (id === "reportDate") return;
+            const val = record[id];
+            if (!val) return;
+            if (!Array.isArray(fieldHist[id])) fieldHist[id] = [];
+            fieldHist[id] = [val, ...fieldHist[id].filter(x => x !== val)].slice(0, 20);
+        });
+        setSavedFields(fieldHist);
+
+        // Save full Page 1 + Last Page snapshot
+        const records = getSavedRecords();
+        const keySig = `${record.projectNumber}|${record.ncrRef}|${record.projectName}`;
+        const filtered = records.filter(r => `${r.projectNumber}|${r.ncrRef}|${r.projectName}` !== keySig);
+        record._id = Date.now();
+        record._savedAt = new Date().toLocaleString();
+        filtered.unshift(record);
+        setSavedRecords(filtered.slice(0, 30));
+
+        renderHistoryMenu();
+        if (showNotice) {
+            const status = document.getElementById("statusMsg");
+            status.innerText = "Saved Page 1 & Last Page details to history!";
+            setTimeout(() => { if (status.innerText.includes("Saved Page 1")) status.innerText = ""; }, 3000);
+        }
+    }
+
+    function renderHistoryMenu() {
+        const menu = document.getElementById("historyMenu");
+        const records = getSavedRecords();
+        if (records.length === 0) {
+            menu.innerHTML = `<div class="history-empty">No saved history yet. Details save automatically when you type or generate a report.</div>`;
+            return;
+        }
+
+        let html = records.map(rec => {
+            const title = `${rec.ncrRef || "No NCR Ref"} — ${rec.projectName || "Untitled Project"}`;
+            const sub = `Job: ${rec.projectNumber || "-"} | Date: ${rec.reportDate || "-"} | Saved: ${rec._savedAt || ""}`;
+            return `
+                <div class="history-item">
+                    <div class="history-item-info" onclick="applySavedRecord(${rec._id})">
+                        <div class="history-item-title">${escapeHtml(title)}</div>
+                        <div class="history-item-sub">${escapeHtml(sub)}</div>
+                    </div>
+                    <button type="button" class="btn-del-item" title="Delete this saved record" onclick="deleteSavedRecord(event, ${rec._id})">🗑 Delete</button>
+                </div>
+            `;
+        }).join("");
+
+        html += `
+            <div class="history-menu-footer">
+                <span style="font-size:11px;color:#64748b;">${records.length} saved record(s)</span>
+                <button type="button" class="btn-clear-history" onclick="clearAllHistory(event)">🗑 Clear All History</button>
+            </div>
+        `;
+        menu.innerHTML = html;
+    }
+
+    function toggleHistoryMenu() {
+        closeAllFieldDropdowns();
+        renderHistoryMenu();
+        document.getElementById("historyMenu").classList.toggle("open");
+    }
+
+    function applySavedRecord(id) {
+        const records = getSavedRecords();
+        const rec = records.find(r => r._id === id);
+        if (!rec) return;
+
+        TRACKED_FIELDS.forEach(fid => {
+            const el = document.getElementById(fid);
+            if (el && rec[fid] !== undefined) {
+                el.value = rec[fid];
+            }
+        });
+
+        document.getElementById("historySelectedLabel").innerText =
+            `Loaded: ${rec.ncrRef || "NCR"} — ${rec.projectName || "Project"}`;
+        document.getElementById("historyMenu").classList.remove("open");
+
+        const status = document.getElementById("statusMsg");
+        status.innerText = "Auto-filled Page 1 & Last Page details from saved history!";
+        setTimeout(() => { if (status.innerText.includes("Auto-filled")) status.innerText = ""; }, 3000);
+    }
+
+    function deleteSavedRecord(e, id) {
+        e.stopPropagation();
+        const updated = getSavedRecords().filter(r => r._id !== id);
+        setSavedRecords(updated);
+        renderHistoryMenu();
+        if (updated.length === 0) {
+            document.getElementById("historySelectedLabel").innerText =
+                "-- Select saved NCR record to auto-fill Page 1 & Last Page --";
+        }
+    }
+
+    function clearAllHistory(e) {
+        e.stopPropagation();
+        if (!confirm("Delete ALL saved NCR records and field history?")) return;
+        localStorage.removeItem(STORAGE_KEY_RECORDS);
+        localStorage.removeItem(STORAGE_KEY_FIELDS);
+        document.getElementById("historySelectedLabel").innerText =
+            "-- Select saved NCR record to auto-fill Page 1 & Last Page --";
+        renderHistoryMenu();
+    }
+
+    // Per-field saved dropdowns (with individual Delete button)
+    function toggleFieldDropdown(fieldId) {
+        const dd = document.getElementById("dd_" + fieldId);
+        const wasOpen = dd.classList.contains("open");
+        closeAllFieldDropdowns();
+        document.getElementById("historyMenu").classList.remove("open");
+        if (wasOpen) return;
+
+        const fieldHist = getSavedFields();
+        const list = fieldHist[fieldId] || [];
+        if (list.length === 0) {
+            dd.innerHTML = `<div class="history-empty" style="padding:10px;">No saved values for this field yet.</div>`;
+        } else {
+            dd.innerHTML = list.map((val, idx) => `
+                <div class="field-dd-row">
+                    <div class="field-dd-text" title="${escapeHtml(val)}" onclick="selectFieldValue('${fieldId}', ${idx})">${escapeHtml(val)}</div>
+                    <button type="button" class="field-dd-del" title="Delete from history" onclick="deleteFieldValue(event, '${fieldId}', ${idx})">✕</button>
+                </div>
+            `).join("");
+        }
+        dd.classList.add("open");
+    }
+
+    function selectFieldValue(fieldId, idx) {
+        const list = getSavedFields()[fieldId] || [];
+        if (list[idx] !== undefined) {
+            document.getElementById(fieldId).value = list[idx];
+        }
+        closeAllFieldDropdowns();
+    }
+
+    function deleteFieldValue(e, fieldId, idx) {
+        e.stopPropagation();
+        const fieldHist = getSavedFields();
+        if (Array.isArray(fieldHist[fieldId])) {
+            fieldHist[fieldId].splice(idx, 1);
+            setSavedFields(fieldHist);
+        }
+        // Re-render open dropdown
+        const dd = document.getElementById("dd_" + fieldId);
+        dd.classList.remove("open");
+        toggleFieldDropdown(fieldId);
+    }
+
+    function closeAllFieldDropdowns() {
+        document.querySelectorAll(".field-dropdown").forEach(el => el.classList.remove("open"));
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    // Close dropdowns when clicking outside
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest("#historyDropdownWrap")) {
+            document.getElementById("historyMenu").classList.remove("open");
+        }
+        if (!e.target.closest(".form-group")) {
+            closeAllFieldDropdowns();
+        }
+    });
+
+    // Auto-save field entries when user finishes editing Page 1 or Last Page fields
+    TRACKED_FIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener("blur", () => {
+                if (el.value.trim()) saveCurrentToHistory(false);
+            });
+        }
+    });
+
+    // ================= REPORT GENERATOR =================
+    document.getElementById('reportDate').valueAsDate = new Date();
+    renderHistoryMenu();
+
+    let logoData = null; // { buffer, width, height, type, url }
+    let items = [];      // [{ id, url, buffer, width, height, origW, origH, type, mimeType, remark }]
+    let currentPreviewIndex = -1;
+
+    function getDocxImageType(mime) {
+        const m = (mime || '').toLowerCase();
+        if (m.includes('png')) return 'png';
+        if (m.includes('gif')) return 'gif';
+        if (m.includes('bmp')) return 'bmp';
+        return 'jpg';
+    }
+
+    function computeDisplayDims(origW, origH, maxDisplayW = 345, maxDisplayH = 255) {
+        const ratio = Math.min(maxDisplayW / origW, maxDisplayH / origH);
+        return {
+            width: Math.round(origW * ratio),
+            height: Math.round(origH * ratio)
+        };
+    }
+
+    function readOriginalImageFile(file, maxDisplayW, maxDisplayH) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = async () => {
+                try {
+                    const origW = img.naturalWidth || img.width;
+                    const origH = img.naturalHeight || img.height;
+                    const dims = computeDisplayDims(origW, origH, maxDisplayW, maxDisplayH);
+                    const buffer = await file.arrayBuffer();
+                    const mimeType = file.type || 'image/jpeg';
+                    const type = getDocxImageType(mimeType);
+
+                    resolve({
+                        url,
+                        buffer,
+                        width: dims.width,
+                        height: dims.height,
+                        origW,
+                        origH,
+                        type,
+                        mimeType
+                    });
+                } catch (err) {
+                    reject(err);
+                }
+            };
+            img.onerror = reject;
+            img.src = url;
+        });
+    }
+
+    // Restore saved company logo if previously uploaded
+    async function restoreSavedLogo() {
+        const savedDataUrl = localStorage.getItem(STORAGE_KEY_LOGO);
+        if (!savedDataUrl) return;
+        try {
+            const res = await fetch(savedDataUrl);
+            const blob = await res.blob();
+            const file = new File([blob], "saved_logo.png", { type: blob.type || "image/png" });
+            const info = await readOriginalImageFile(file, 180, 60);
+            logoData = info;
+            const preview = document.getElementById('logoPreview');
+            preview.src = info.url;
+            preview.style.display = 'inline-block';
+        } catch {}
+    }
+    restoreSavedLogo();
+
+    document.getElementById('logoInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const info = await readOriginalImageFile(file, 180, 60);
+        logoData = info;
+        const preview = document.getElementById('logoPreview');
+        preview.src = info.url;
+        preview.style.display = 'inline-block';
+
+        // Save logo in localStorage for future reports
+        const reader = new FileReader();
+        reader.onload = () => {
+            try { localStorage.setItem(STORAGE_KEY_LOGO, reader.result); } catch {}
+        };
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById('imageInput').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files);
+        for (const file of files) {
+            const info = await readOriginalImageFile(file, 345, 255);
+            items.push({
+                id: Date.now() + Math.random(),
+                url: info.url,
+                buffer: info.buffer,
+                width: info.width,
+                height: info.height,
+                origW: info.origW,
+                origH: info.origH,
+                type: info.type,
+                mimeType: info.mimeType,
+                remark: ''
+            });
+        }
+        e.target.value = '';
+        renderImageList();
+    });
+
+    function rotateItem(index, degrees) {
+        const item = items[index];
+        if (!item) return;
+
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const swap = Math.abs(degrees) === 90;
+            canvas.width = swap ? img.naturalHeight : img.naturalWidth;
+            canvas.height = swap ? img.naturalWidth : img.naturalHeight;
+
+            const ctx = canvas.getContext('2d');
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((degrees * Math.PI) / 180);
+            ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+
+            const exportMime = item.type === 'png' ? 'image/png' : 'image/jpeg';
+            canvas.toBlob(async (blob) => {
+                const newBuffer = await blob.arrayBuffer();
+                const newUrl = URL.createObjectURL(blob);
+                URL.revokeObjectURL(item.url);
+
+                const newOrigW = canvas.width;
+                const newOrigH = canvas.height;
+                const dims = computeDisplayDims(newOrigW, newOrigH, 345, 255);
+
+                item.url = newUrl;
+                item.buffer = newBuffer;
+                item.origW = newOrigW;
+                item.origH = newOrigH;
+                item.width = dims.width;
+                item.height = dims.height;
+                item.type = getDocxImageType(exportMime);
+
+                renderImageList();
+                if (currentPreviewIndex === index) {
+                    updatePreviewModal();
+                }
+            }, exportMime, 1.0);
+        };
+        img.src = item.url;
+    }
+
+    function openPreview(index) {
+        currentPreviewIndex = index;
+        updatePreviewModal();
+        document.getElementById('previewModal').style.display = 'flex';
+    }
+
+    function updatePreviewModal() {
+        const item = items[currentPreviewIndex];
+        if (!item) return;
+        const pageNum = Math.floor(currentPreviewIndex / 3) + 1;
+        document.getElementById('previewTitle').innerText =
+            `Photo #${currentPreviewIndex + 1} of ${items.length} (Page ${pageNum} • ${item.origW}×${item.origH}px)`;
+        document.getElementById('previewFullImg').src = item.url;
+        document.getElementById('previewCaption').innerText =
+            item.remark.trim() ? `Remarks: ${item.remark}` : 'No remarks entered for this photo yet.';
+    }
+
+    function closePreview() {
+        document.getElementById('previewModal').style.display = 'none';
+        currentPreviewIndex = -1;
+    }
+
+    function prevPreview() {
+        if (items.length === 0) return;
+        currentPreviewIndex = (currentPreviewIndex - 1 + items.length) % items.length;
+        updatePreviewModal();
+    }
+
+    function nextPreview() {
+        if (items.length === 0) return;
+        currentPreviewIndex = (currentPreviewIndex + 1) % items.length;
+        updatePreviewModal();
+    }
+
+    function rotateFromModal(deg) {
+        if (currentPreviewIndex >= 0) {
+            rotateItem(currentPreviewIndex, deg);
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (currentPreviewIndex < 0) return;
+        if (e.key === 'Escape') closePreview();
+        if (e.key === 'ArrowLeft') prevPreview();
+        if (e.key === 'ArrowRight') nextPreview();
+    });
+
+    let dragSrcIndex = null;
+
+    function moveItem(index, direction) {
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= items.length) return;
+        const temp = items[index];
+        items[index] = items[targetIndex];
+        items[targetIndex] = temp;
+        renderImageList();
+    }
+
+    function reorderItem(fromIndex, toIndex) {
+        if (fromIndex === null || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= items.length || toIndex >= items.length) return;
+        const [moved] = items.splice(fromIndex, 1);
+        items.splice(toIndex, 0, moved);
+        renderImageList();
+    }
+
+    function clearDragIndicators() {
+        document.querySelectorAll('.image-card').forEach(c => {
+            c.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+        });
+    }
+
+    function renderImageList() {
+        const container = document.getElementById('imageList');
+        container.innerHTML = '';
+        const totalPages = Math.ceil(items.length / 3);
+        document.getElementById('pageCountBadge').innerText =
+            items.length === 0
+                ? '3 Large Photos per Page (Zero Compression)'
+                : `${items.length} Photo(s) → ${totalPages} Photo Page(s) (3 per page)`;
+
+        items.forEach((item, idx) => {
+            const pageNum = Math.floor(idx / 3) + 1;
+            const isFirst = idx === 0;
+            const isLast = idx === items.length - 1;
+            const card = document.createElement('div');
+            card.className = 'image-card';
+            card.draggable = true;
+            card.dataset.index = idx;
+
+            // Prevent starting a drag when user is selecting/typing inside the remarks textarea or clicking buttons
+            card.addEventListener('mousedown', (e) => {
+                if (e.target.closest('textarea, button, input')) {
+                    card.draggable = false;
+                } else {
+                    card.draggable = true;
+                }
+            });
+            card.addEventListener('mouseup', () => {
+                card.draggable = true;
+            });
+
+            card.addEventListener('dragstart', (e) => {
+                dragSrcIndex = idx;
+                card.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(idx));
+            });
+
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (dragSrcIndex === null || dragSrcIndex === idx) return;
+                e.dataTransfer.dropEffect = 'move';
+                const rect = card.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                card.classList.remove('drag-over-top', 'drag-over-bottom');
+                if (e.clientY < midY) {
+                    card.classList.add('drag-over-top');
+                } else {
+                    card.classList.add('drag-over-bottom');
+                }
+            });
+
+            card.addEventListener('dragleave', () => {
+                card.classList.remove('drag-over-top', 'drag-over-bottom');
+            });
+
+            card.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const fromIdx = dragSrcIndex;
+                const rect = card.getBoundingClientRect();
+                const dropAfter = e.clientY >= rect.top + rect.height / 2;
+                clearDragIndicators();
+                dragSrcIndex = null;
+
+                if (fromIdx === null || fromIdx === idx) return;
+                let targetIdx = dropAfter ? idx + 1 : idx;
+                if (fromIdx < targetIdx) targetIdx -= 1;
+                reorderItem(fromIdx, targetIdx);
+            });
+
+            card.addEventListener('dragend', () => {
+                clearDragIndicators();
+                dragSrcIndex = null;
+                card.draggable = true;
+            });
+
+            card.innerHTML = `
+                <div class="img-index-col">
+                    <div class="drag-handle" title="Hold and drag up or down to reorder">☰ Drag</div>
+                    <div class="img-index">#${idx + 1}<br><span style="font-size:11px;color:#64748b;">Pg ${pageNum}</span></div>
+                    <div class="order-btns">
+                        <button type="button" class="btn-order" title="Move Up" onclick="moveItem(${idx}, -1)" ${isFirst ? 'disabled' : ''}>▲</button>
+                        <button type="button" class="btn-order" title="Move Down" onclick="moveItem(${idx}, 1)" ${isLast ? 'disabled' : ''}>▼</button>
+                    </div>
+                </div>
+                <div class="thumb-col">
+                    <img src="${item.url}" class="img-thumb" alt="Evidence ${idx + 1}" title="Hold & drag card to reorder, or click to Preview" onclick="openPreview(${idx})">
+                    <div class="img-tools">
+                        <button type="button" class="btn-tool preview-btn" title="Preview Uploaded Image" onclick="openPreview(${idx})">🔍 Preview</button>
+                        <button type="button" class="btn-tool" title="Rotate 90° Left" onclick="rotateItem(${idx}, -90)">↺ Left</button>
+                        <button type="button" class="btn-tool" title="Rotate 90° Right" onclick="rotateItem(${idx}, 90)">↻ Right</button>
+                    </div>
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label>Remarks for Photo #${idx + 1} <span style="font-weight:normal;color:#64748b;">(${item.origW}×${item.origH}px original preserved)</span></label>
+                    <textarea rows="4" placeholder="Enter measured values / inspection / rectification remark..." oninput="updateRemark(${idx}, this.value)">${item.remark}</textarea>
+                </div>
+                <button type="button" class="btn-remove" title="Remove" onclick="removeItem(${idx})">×</button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function updateRemark(index, val) {
+        items[index].remark = val;
+    }
+
+    function removeItem(index) {
+        URL.revokeObjectURL(items[index].url);
+        items.splice(index, 1);
+        renderImageList();
+    }
+
+    function clearAll() {
+        if (!confirm('Clear current form fields and uploaded images? (Saved dropdown history will remain intact)')) return;
+        items.forEach(it => URL.revokeObjectURL(it.url));
+        items = [];
+        renderImageList();
+        document.getElementById('projectName').value = '';
+        document.getElementById('projectNumber').value = '';
+        document.getElementById('ncrRef').value = '';
+        document.getElementById('clientObservation').value = '';
+        document.getElementById('rootCause').value = '';
+        document.getElementById('correctiveAction').value = '';
+        document.getElementById('preventiveAction').value = '';
+        document.getElementById('preparedName').value = '';
+        document.getElementById('reviewedName').value = '';
+        document.getElementById('approvedName').value = '';
+        document.getElementById('approvedDesignation').value = '';
+        document.getElementById('historySelectedLabel').innerText =
+            "-- Select saved NCR record to auto-fill Page 1 & Last Page --";
+    }
+
+    async function generateWordDoc() {
+        const status = document.getElementById('statusMsg');
+
+        const rootCauseVal = document.getElementById('rootCause').value.trim();
+        const correctiveVal = document.getElementById('correctiveAction').value.trim();
+        const preventiveVal = document.getElementById('preventiveAction').value.trim();
+
+        // Save Page 1 & Last Page entries into dropdown history automatically
+        saveCurrentToHistory(false);
+
+        status.innerText = 'Building uncompressed high-resolution Word document...';
+
+        const {
+            Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+            WidthType, AlignmentType, BorderStyle, ImageRun, Header, Footer,
+            PageNumber, VerticalAlign, PageBreak, ShadingType, HeightRule
+        } = docx;
+
+        const projectName = document.getElementById('projectName').value.trim() || ' ';
+        const projectNumber = document.getElementById('projectNumber').value.trim() || ' ';
+        const ncrRef = document.getElementById('ncrRef').value || 'NCR-REF';
+        const reportDate = document.getElementById('reportDate').value || '-';
+        const clientObservation = document.getElementById('clientObservation').value.trim() || ' ';
+        const rootCause = rootCauseVal;
+        const correctiveAction = correctiveVal;
+        const preventiveAction = preventiveVal;
+
+        const preparedName = document.getElementById('preparedName').value.trim();
+        const preparedDesignation = document.getElementById('preparedDesignation').value.trim();
+        const reviewedName = document.getElementById('reviewedName').value.trim();
+        const reviewedDesignation = document.getElementById('reviewedDesignation').value.trim();
+        const approvedName = document.getElementById('approvedName').value.trim();
+        const approvedDesignation = document.getElementById('approvedDesignation').value.trim();
+
+        const thinBorder = { style: BorderStyle.SINGLE, size: 4, color: "94A3B8" };
+        const tableBorders = {
+            top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder,
+            insideHorizontal: thinBorder, insideVertical: thinBorder
+        };
+
+        const headerChildren = [
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: {
+                    top: { style: BorderStyle.NONE },
+                    left: { style: BorderStyle.NONE },
+                    right: { style: BorderStyle.NONE },
+                    insideVertical: { style: BorderStyle.NONE },
+                    insideHorizontal: { style: BorderStyle.NONE },
+                    bottom: { style: BorderStyle.SINGLE, size: 8, color: "1E3A8A" }
+                },
+                rows: [
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                width: { size: 30, type: WidthType.PERCENTAGE },
+                                verticalAlign: VerticalAlign.CENTER,
+                                children: [
+                                    logoData
+                                        ? new Paragraph({
+                                            children: [new ImageRun({
+                                                data: logoData.buffer,
+                                                type: logoData.type,
+                                                transformation: { width: logoData.width, height: logoData.height }
+                                            })]
+                                        })
+                                        : new Paragraph({
+                                            children: [new TextRun({ text: "[COMPANY LOGO]", bold: true, color: "94A3B8", size: 20 })]
+                                        })
+                                ]
+                            }),
+                            new TableCell({
+                                width: { size: 70, type: WidthType.PERCENTAGE },
+                                verticalAlign: VerticalAlign.CENTER,
+                                children: [
+                                    new Paragraph({
+                                        alignment: AlignmentType.RIGHT,
+                                        children: [new TextRun({ text: "QHSE DEPARTMENT", bold: true, size: 24, color: "1E3A8A" })]
+                                    }),
+                                    new Paragraph({
+                                        alignment: AlignmentType.RIGHT,
+                                        children: [new TextRun({ text: "MABANI STEEL LLC", bold: true, size: 20, color: "0F172A" })]
+                                    }),
+                                    new Paragraph({
+                                        alignment: AlignmentType.RIGHT,
+                                        children: [new TextRun({ text: `NON-CONFORMANCE REPORT (NCR) REPLY  |  Ref: ${ncrRef}`, size: 17, color: "475569" })]
+                                    })
+                                ]
+                            })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ text: "", spacing: { after: 80 } })
+        ];
+
+        const docHeader = new Header({ children: headerChildren });
+
+        const docFooter = new Footer({
+            children: [
+                new Paragraph({
+                    alignment: AlignmentType.RIGHT,
+                    children: [
+                        new TextRun({ text: `Mabani Steel LLC (QHSE)  |  Project: ${projectNumber.trim() || '-'}  |  NCR: ${ncrRef}  |  Page `, size: 16, color: "64748B" }),
+                        new TextRun({ children: [PageNumber.CURRENT], size: 16, color: "64748B" }),
+                        new TextRun({ text: " of ", size: 16, color: "64748B" }),
+                        new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: "64748B" })
+                    ]
+                })
+            ]
+        });
+
+        function makeMultilineParagraphs(text, bold = false) {
+            return text.split('\n').map(line => new Paragraph({
+                spacing: { before: 40, after: 40 },
+                children: [new TextRun({ text: line || " ", bold, size: 20, color: "1E293B" })]
+            }));
+        }
+
+        function makeSignOffCell(name, designation) {
+            return new TableCell({
+                verticalAlign: VerticalAlign.BOTTOM,
+                children: [
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        spacing: { before: 420, after: 20 },
+                        children: [new TextRun({ text: "_________________________", size: 18, color: "94A3B8" })]
+                    }),
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        spacing: { before: 20, after: 20 },
+                        children: [new TextRun({ text: name ? `Name: ${name}` : "Name: ", bold: true, size: 18, color: "0F172A" })]
+                    }),
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        spacing: { before: 0, after: 40 },
+                        children: [new TextRun({ text: designation ? `Designation: ${designation}` : "Designation: ", size: 17, color: "475569" })]
+                    })
+                ]
+            });
+        }
+
+        // ================= PAGE 1: PROJECT INFO & CLIENT OBSERVATIONS =================
+        const page1Elements = [
+            new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 100, after: 200 },
+                children: [new TextRun({ text: "NON-CONFORMANCE REPORT (NCR) — RESPONSE", bold: true, size: 28, color: "1E3A8A" })]
+            }),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: tableBorders,
+                rows: [
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                width: { size: 22, type: WidthType.PERCENTAGE },
+                                shading: { fill: "EFF6FF", type: ShadingType.CLEAR },
+                                children: [new Paragraph({ children: [new TextRun({ text: "Project Name:", bold: true, size: 20 })] })]
+                            }),
+                            new TableCell({
+                                width: { size: 78, type: WidthType.PERCENTAGE },
+                                columnSpan: 3,
+                                children: [new Paragraph({ children: [new TextRun({ text: projectName, size: 20 })] })]
+                            })
+                        ]
+                    }),
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                width: { size: 22, type: WidthType.PERCENTAGE },
+                                shading: { fill: "EFF6FF", type: ShadingType.CLEAR },
+                                children: [new Paragraph({ children: [new TextRun({ text: "Project Number:", bold: true, size: 20 })] })]
+                            }),
+                            new TableCell({
+                                width: { size: 28, type: WidthType.PERCENTAGE },
+                                children: [new Paragraph({ children: [new TextRun({ text: projectNumber, size: 20 })] })]
+                            }),
+                            new TableCell({
+                                width: { size: 22, type: WidthType.PERCENTAGE },
+                                shading: { fill: "EFF6FF", type: ShadingType.CLEAR },
+                                children: [new Paragraph({ children: [new TextRun({ text: "Date:", bold: true, size: 20 })] })]
+                            }),
+                            new TableCell({
+                                width: { size: 28, type: WidthType.PERCENTAGE },
+                                children: [new Paragraph({ children: [new TextRun({ text: reportDate, size: 20 })] })]
+                            })
+                        ]
+                    }),
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                width: { size: 22, type: WidthType.PERCENTAGE },
+                                shading: { fill: "EFF6FF", type: ShadingType.CLEAR },
+                                children: [new Paragraph({ children: [new TextRun({ text: "NCR Ref. No.:", bold: true, size: 20 })] })]
+                            }),
+                            new TableCell({
+                                width: { size: 78, type: WidthType.PERCENTAGE },
+                                columnSpan: 3,
+                                children: [new Paragraph({ children: [new TextRun({ text: ncrRef, bold: true, size: 20, color: "1E3A8A" })] })]
+                            })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ text: "", spacing: { after: 200 } }),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: tableBorders,
+                rows: [
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+                                children: [new Paragraph({
+                                    children: [new TextRun({ text: "1. NCR OBSERVATIONS FROM CLIENT", bold: true, size: 22, color: "FFFFFF" })]
+                                })]
+                            })
+                        ]
+                    }),
+                    new TableRow({
+                        height: { value: 3500, rule: HeightRule.ATLEAST },
+                        children: [
+                            new TableCell({
+                                children: makeMultilineParagraphs(clientObservation)
+                            })
+                        ]
+                    })
+                ]
+            })
+        ];
+
+        // ================= IMAGE PAGES (3 LARGE UNCOMPRESSED PHOTOS PER PAGE) =================
+        const imagePagesElements = [];
+        const chunkSize = 3;
+        for (let i = 0; i < items.length; i += chunkSize) {
+            const chunk = items.slice(i, i + chunkSize);
+
+            imagePagesElements.push(new Paragraph({ children: [new PageBreak()] }));
+
+            imagePagesElements.push(new Paragraph({
+                spacing: { after: 80 },
+                children: [new TextRun({
+                    text: `2. INSPECTION & RECTIFICATION PHOTOGRAPHIC EVIDENCE (Photos ${i + 1} to ${i + chunk.length})`,
+                    bold: true, size: 22, color: "1E3A8A"
+                })]
+            }));
+
+            const tableRows = [
+                new TableRow({
+                    tableHeader: true,
+                    children: [
+                        new TableCell({
+                            width: { size: 7, type: WidthType.PERCENTAGE },
+                            shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+                            verticalAlign: VerticalAlign.CENTER,
+                            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Sr.", bold: true, size: 18, color: "FFFFFF" })] })]
+                        }),
+                        new TableCell({
+                            width: { size: 55, type: WidthType.PERCENTAGE },
+                            shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+                            verticalAlign: VerticalAlign.CENTER,
+                            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Photograph / Evidence", bold: true, size: 18, color: "FFFFFF" })] })]
+                        }),
+                        new TableCell({
+                            width: { size: 38, type: WidthType.PERCENTAGE },
+                            shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+                            verticalAlign: VerticalAlign.CENTER,
+                            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Remarks / Action Taken", bold: true, size: 18, color: "FFFFFF" })] })]
+                        })
+                    ]
+                })
+            ];
+
+            chunk.forEach((item, idxInChunk) => {
+                const globalIndex = i + idxInChunk + 1;
+                tableRows.push(new TableRow({
+                    cantSplit: true,
+                    height: { value: 4100, rule: HeightRule.ATLEAST },
+                    children: [
+                        new TableCell({
+                            width: { size: 7, type: WidthType.PERCENTAGE },
+                            verticalAlign: VerticalAlign.CENTER,
+                            children: [new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                children: [new TextRun({ text: `${globalIndex}`, bold: true, size: 22 })]
+                            })]
+                        }),
+                        new TableCell({
+                            width: { size: 55, type: WidthType.PERCENTAGE },
+                            verticalAlign: VerticalAlign.CENTER,
+                            children: [new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 60, after: 60 },
+                                children: [new ImageRun({
+                                    data: item.buffer,
+                                    type: item.type,
+                                    transformation: { width: item.width, height: item.height }
+                                })]
+                            })]
+                        }),
+                        new TableCell({
+                            width: { size: 38, type: WidthType.PERCENTAGE },
+                            verticalAlign: VerticalAlign.CENTER,
+                            children: makeMultilineParagraphs(item.remark.trim() || " ")
+                        })
+                    ]
+                }));
+            });
+
+            imagePagesElements.push(new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: tableBorders,
+                rows: tableRows
+            }));
+        }
+
+        // ================= LAST PAGE: ROOT CAUSE, CORRECTIVE & PREVENTIVE ACTION =================
+        const capaRows = [
+            new TableRow({
+                children: [new TableCell({
+                    shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+                    children: [new Paragraph({ children: [new TextRun({ text: "3. ROOT CAUSE ANALYSIS", bold: true, size: 22, color: "FFFFFF" })] })]
+                })]
+            }),
+            new TableRow({
+                height: { value: 1900, rule: HeightRule.ATLEAST },
+                children: [new TableCell({ children: makeMultilineParagraphs(rootCause) })]
+            }),
+            new TableRow({
+                children: [new TableCell({
+                    shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+                    children: [new Paragraph({ children: [new TextRun({ text: "4. CORRECTIVE ACTION", bold: true, size: 22, color: "FFFFFF" })] })]
+                })]
+            }),
+            new TableRow({
+                height: { value: 1900, rule: HeightRule.ATLEAST },
+                children: [new TableCell({ children: makeMultilineParagraphs(correctiveAction) })]
+            }),
+            new TableRow({
+                children: [new TableCell({
+                    shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+                    children: [new Paragraph({ children: [new TextRun({ text: "5. PREVENTIVE ACTION", bold: true, size: 22, color: "FFFFFF" })] })]
+                })]
+            }),
+            new TableRow({
+                height: { value: 1900, rule: HeightRule.ATLEAST },
+                children: [new TableCell({ children: makeMultilineParagraphs(preventiveAction) })]
+            })
+        ];
+
+        const lastPageElements = [
+            new Paragraph({ children: [new PageBreak()] }),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: tableBorders,
+                rows: capaRows
+            }),
+            new Paragraph({ text: "", spacing: { after: 200 } }),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: tableBorders,
+                rows: [
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                width: { size: 33.3, type: WidthType.PERCENTAGE },
+                                shading: { fill: "EFF6FF", type: ShadingType.CLEAR },
+                                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Prepared By", bold: true, size: 19, color: "1E3A8A" })] })]
+                            }),
+                            new TableCell({
+                                width: { size: 33.3, type: WidthType.PERCENTAGE },
+                                shading: { fill: "EFF6FF", type: ShadingType.CLEAR },
+                                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Reviewed By", bold: true, size: 19, color: "1E3A8A" })] })]
+                            }),
+                            new TableCell({
+                                width: { size: 33.4, type: WidthType.PERCENTAGE },
+                                shading: { fill: "EFF6FF", type: ShadingType.CLEAR },
+                                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Client / TPI Approval", bold: true, size: 19, color: "1E3A8A" })] })]
+                            })
+                        ]
+                    }),
+                    new TableRow({
+                        height: { value: 1300, rule: HeightRule.ATLEAST },
+                        children: [
+                            makeSignOffCell(preparedName, preparedDesignation),
+                            makeSignOffCell(reviewedName, reviewedDesignation),
+                            makeSignOffCell(approvedName, approvedDesignation)
+                        ]
+                    })
+                ]
+            })
+        ];
+
+        const doc = new Document({
+            sections: [{
+                properties: {
+                    page: {
+                        size: { width: 11906, height: 16838 },
+                        margin: { top: 1350, right: 650, bottom: 720, left: 650, header: 380, footer: 380 }
+                    }
+                },
+                headers: { default: docHeader },
+                footers: { default: docFooter },
+                children: [
+                    ...page1Elements,
+                    ...imagePagesElements,
+                    ...lastPageElements
+                ]
+            }]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const safeRef = ncrRef.replace(/[^a-zA-Z0-9_-]/g, '_');
+        saveAs(blob, `NCR_Reply_${safeRef}.docx`);
+        status.innerText = `Downloaded NCR_Reply_${safeRef}.docx!`;
+    }
+</script>
+
+</body>
+</html>
